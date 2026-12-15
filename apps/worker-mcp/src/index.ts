@@ -1,6 +1,6 @@
 /**
  * Cloudflare Worker — MCP (/mcp) + REST API (/api/*) + Workflows.
- * Phase 7: dashboard REST surface + Excel/PDF report generation.
+ * Phase 8: security, multi-scenario fixtures, acceptance audit.
  */
 import { createMcpHandler } from "agents/mcp/server";
 import { AuthError, requireMcpBearer } from "./auth/middleware.js";
@@ -29,7 +29,7 @@ export default {
       return Response.json({
         ok: true,
         service: "resume-scrutiny-mcp",
-        phase: 7,
+        phase: 8,
       });
     }
 

@@ -34,16 +34,18 @@ pnpm --filter @resume-scrutiny/worker-mcp verify:phase4
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase5
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase6
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase7
+pnpm --filter @resume-scrutiny/worker-mcp verify:phase8
 ```
 
 Web dashboard: `pnpm --filter @resume-scrutiny/web dev` (set `VITE_API_BASE_URL`).  
-Production deploy: `docs/DEPLOYMENT.md`.
+Production deploy: `docs/DEPLOYMENT.md`.  
+Phase 8 audit: `docs/PHASE8_ACCEPTANCE_AUDIT.md`.
 
 Local Cursor MCP config: `.cursor/mcp.json` (Bearer + `X-User-Id`).
 
 ## Phased delivery
 
-Phases 1–6 complete (through Excel/PDF reports). Phase 7: React dashboard + Cloudflare deploy guide. Phase 8: security & multi-scenario suite.
+Phases 1–8 complete: scaffold → storage/MCP → workflows → job market → rewrite/recruiter → Excel/PDF → dashboard → security & acceptance audit.
 
 ## Security notes
 
