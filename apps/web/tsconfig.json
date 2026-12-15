@@ -4,8 +4,10 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "noEmit": true,
-    "rootDir": "src"
+    "rootDir": "src",
+    "paths": {
+      "@resume-scrutiny/shared-schemas": ["../../packages/shared-schemas/src/index.ts"]
+    }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx"],
-  "references": [{ "path": "../../packages/shared-schemas" }]
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
 }

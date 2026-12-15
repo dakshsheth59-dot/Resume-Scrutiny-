@@ -7,14 +7,26 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --passWithNoTests",
-    "lint": "echo \"lint deferred to later phases\""
+    "test": "vitest run",
+
+    "lint": "echo \"lint deferred to later phases\"",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "verify:phase2": "node ./scripts/verify-phase2.mjs"
   },
   "dependencies": {
-    "@resume-scrutiny/shared-schemas": "workspace:*"
+    "@modelcontextprotocol/server": "2.4.0",
+    "@resume-scrutiny/shared-schemas": "workspace:*",
+    "agents": "0.36.2",
+    "fast-xml-parser": "^5.12.1",
+    "jszip": "^3.10.2",
+    "unpdf": "^3.1.0",
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250620.0",
+    "@types/jszip": "^3.4.1",
+    "@types/node": "^26.6.12",
+    "pdfkit": "^0.21.0",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4",
     "wrangler": "^4.173.1"

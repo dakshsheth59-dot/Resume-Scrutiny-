@@ -19,19 +19,23 @@ Enterprise multi-agent resume scrutiny, talent assessment, and career intelligen
 - Python 3.11+ (report service; Phase 6)
 - Docker (optional; report-service container)
 
-## Quick start (Phase 1)
+## Quick start
 
 ```bash
 pnpm install
 pnpm typecheck
 pnpm test
+cp .dev.vars.example apps/worker-mcp/.dev.vars   # set MCP_API_KEY locally
+pnpm --filter @resume-scrutiny/worker-mcp db:migrate:local
+pnpm --filter @resume-scrutiny/worker-mcp dev      # http://127.0.0.1:8787
+pnpm --filter @resume-scrutiny/worker-mcp verify:phase2
 ```
 
-Copy `.dev.vars.example` → `apps/worker-mcp/.dev.vars` before local Worker development (Phase 2+).
+Local Cursor MCP config: `.cursor/mcp.json` (Bearer + `X-User-Id`).
 
 ## Phased delivery
 
-Work proceeds **one phase at a time**. Phase 1 establishes the workspace, canonical schemas, and scoring engine. Later phases add D1/R2/MCP, Workflows, agents, reports, UI, and production deployment.
+Work proceeds **one phase at a time**. Phase 1: schemas + scoring. Phase 2: D1/R2/auth/MCP + Agent 1. Later: Workflows, remaining agents, reports, UI, production.
 
 ## Security notes
 

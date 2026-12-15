@@ -1,30 +1,66 @@
 /**
- * Cloudflare Worker entrypoint (Phase 1 scaffold).
- * MCP server, REST/SSE API, Workflows, and auth land in Phases 2–3.
+ * Cloudflare Worker — MCP (/mcp) + REST API (/api/*).
+ * Phase 2: D1/R2, auth, Agent 1 extraction, initial MCP tools.
  */
+import { createMcpHandler } from "agents/mcp/server";
+import { AuthError, requireMcpBearer } from "./auth/middleware.js";
+import { handleApiRequest } from "./api/routes.js";
 import type { Env } from "./env.js";
+import { newId } from "./lib/ids.js";
+import { mcpState } from "./mcp/context.js";
+import { createResumeScrutinyMcpServer } from "./mcp/server.js";
 
 export type { Env };
 
+const mcpHandler = createMcpHandler(createResumeScrutinyMcpServer, {
+  route: "/mcp",
+});
+
 export default {
-  async fetch(request: Request, _env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname === "/health") {
       return Response.json({
         ok: true,
         service: "resume-scrutiny-mcp",
-        phase: 1,
+        phase: 2,
       });
+    }
+
+    if (url.pathname.startsWith("/api/")) {
+      return handleApiRequest(request, env);
+    }
+
+    if (url.pathname === "/mcp") {
+      try {
+        const auth = requireMcpBearer(request, env);
+        const requestId = request.headers.get("X-Request-Id") ?? newId("req");
+        return await mcpState.run(
+          { auth, env, request_id: requestId },
+          () => mcpHandler(request, env, ctx),
+        );
+      } catch (err) {
+        if (err instanceof AuthError) {
+          return Response.json(
+            { ok: false, error: err.message },
+            { status: err.status },
+          );
+        }
+        throw err;
+      }
     }
 
     return Response.json(
       {
-        error: "not_implemented",
-        message:
-          "Phase 1 scaffold only. MCP (/mcp) and API (/api/*) arrive in Phase 2+.",
+        error: "not_found",
+        message: "Try GET /health, /api/*, or POST /mcp",
       },
-      { status: 501 },
+      { status: 404 },
     );
   },
 };
