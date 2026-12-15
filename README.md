@@ -29,13 +29,14 @@ cp .dev.vars.example apps/worker-mcp/.dev.vars   # set MCP_API_KEY locally
 pnpm --filter @resume-scrutiny/worker-mcp db:migrate:local
 pnpm --filter @resume-scrutiny/worker-mcp dev      # http://127.0.0.1:8787
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase2
+pnpm --filter @resume-scrutiny/worker-mcp verify:phase3
 ```
 
 Local Cursor MCP config: `.cursor/mcp.json` (Bearer + `X-User-Id`).
 
 ## Phased delivery
 
-Work proceeds **one phase at a time**. Phase 1: schemas + scoring. Phase 2: D1/R2/auth/MCP + Agent 1. Later: Workflows, remaining agents, reports, UI, production.
+Work proceeds **one phase at a time**. Phase 1: schemas + scoring. Phase 2: D1/R2/auth/MCP + Agent 1. Phase 3: Workflows + Agents 0/2/3/6. Later: Agents 4/5/7/8, reports, UI, production.
 
 ## Security notes
 

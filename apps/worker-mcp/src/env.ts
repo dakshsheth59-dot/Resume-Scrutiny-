@@ -4,6 +4,7 @@
 export interface Env {
   DB: D1Database;
   RESUME_BUCKET: R2Bucket;
+  ASSESSMENT_WORKFLOW: Workflow;
   ENVIRONMENT?: string;
   MCP_API_KEY?: string;
   LLM_PROVIDER?: string;

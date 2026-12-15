@@ -21,6 +21,13 @@
       "bucket_name": "resume-scrutiny"
     }
   ],
+  "workflows": [
+    {
+      "name": "resume-assessment-workflow",
+      "binding": "ASSESSMENT_WORKFLOW",
+      "class_name": "ResumeAssessmentWorkflow"
+    }
+  ],
   "observability": {
     "enabled": true
   }

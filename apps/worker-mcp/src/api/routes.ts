@@ -2,17 +2,24 @@ import {
   AuthError,
   requireAccessOrLocal,
 } from "../auth/middleware.js";
+import { runCoreAnalysisPipeline } from "../agents/pipeline.js";
 import {
   deleteAssessmentRecords,
+  getExtractedResume,
   listAssessmentsForUser,
   retrievePreviousAssessment,
 } from "../db/assessments.js";
+import {
+  completeAgentExecution,
+  saveAssessmentScores,
+  setAssessmentStatus,
+  startAgentExecution,
+} from "../db/executions.js";
 import type { Env } from "../env.js";
 import { deleteAssessmentObjects } from "../storage/r2.js";
 
 /**
- * Minimal /api/* surface for Phase 2 (Access JWT protected).
- * Full dashboard API expands in Phase 7.
+ * /api/* surface (Access JWT protected; local X-User-Id in development).
  */
 export async function handleApiRequest(
   request: Request,
@@ -24,7 +31,7 @@ export async function handleApiRequest(
     const path = url.pathname.replace(/^\/api/, "") || "/";
 
     if (request.method === "GET" && path === "/health") {
-      return Response.json({ ok: true, user_id: auth.userId });
+      return Response.json({ ok: true, user_id: auth.userId, phase: 3 });
     }
 
     if (request.method === "GET" && path === "/assessments") {
@@ -65,6 +72,139 @@ export async function handleApiRequest(
         deleted: true,
         r2_objects_deleted: r2Deleted,
       });
+    }
+
+    // Synchronous core pipeline (Agents 2/3/6 + conflicts + scores)
+    const runCore = path.match(/^\/assessments\/([^/]+)\/run-core$/);
+    if (request.method === "POST" && runCore) {
+      const assessmentId = runCore[1]!;
+      const resume = await getExtractedResume(
+        env.DB,
+        auth.userId,
+        assessmentId,
+      );
+      if (!resume) {
+        return Response.json(
+          { ok: false, error: "Extracted resume not found" },
+          { status: 404 },
+        );
+      }
+
+      await setAssessmentStatus(env.DB, auth.userId, assessmentId, "running");
+      const started = Date.now();
+
+      // Parallel agent execution (Promise.all mirrors Workflow Stage 2)
+      const exec2 = await startAgentExecution(env.DB, {
+        user_id: auth.userId,
+        assessment_id: assessmentId,
+        agent_id: "agent_2_ats_structure",
+        stage: 2,
+      });
+      const exec3 = await startAgentExecution(env.DB, {
+        user_id: auth.userId,
+        assessment_id: assessmentId,
+        agent_id: "agent_3_experience",
+        stage: 2,
+      });
+      const exec6 = await startAgentExecution(env.DB, {
+        user_id: auth.userId,
+        assessment_id: assessmentId,
+        agent_id: "agent_6_consistency",
+        stage: 2,
+      });
+
+      const pipeline = runCoreAnalysisPipeline(resume);
+
+      await Promise.all([
+        completeAgentExecution(env.DB, {
+          execution_id: exec2,
+          user_id: auth.userId,
+          status: "completed",
+          output_json: pipeline.agent2,
+        }),
+        completeAgentExecution(env.DB, {
+          execution_id: exec3,
+          user_id: auth.userId,
+          status: "completed",
+          output_json: pipeline.agent3,
+        }),
+        completeAgentExecution(env.DB, {
+          execution_id: exec6,
+          user_id: auth.userId,
+          status: "completed",
+          output_json: pipeline.agent6,
+        }),
+      ]);
+
+      if (pipeline.conflicts.length > 0) {
+        const exec0 = await startAgentExecution(env.DB, {
+          user_id: auth.userId,
+          assessment_id: assessmentId,
+          agent_id: "agent_0_orchestrator",
+          stage: 3,
+        });
+        await completeAgentExecution(env.DB, {
+          execution_id: exec0,
+          user_id: auth.userId,
+          status: "conflict_detected",
+          output_json: { conflicts: pipeline.conflicts },
+        });
+      }
+
+      await saveAssessmentScores(env.DB, {
+        user_id: auth.userId,
+        assessment_id: assessmentId,
+        scores_json: pipeline.scores,
+      });
+      await setAssessmentStatus(env.DB, auth.userId, assessmentId, "completed");
+
+      return Response.json({
+        ok: true,
+        mode: "sync_parallel",
+        duration_ms: Date.now() - started,
+        conflicts: pipeline.conflicts,
+        scores: pipeline.scores,
+        agents: {
+          agent2: pipeline.agent2,
+          agent3: pipeline.agent3,
+          agent6: pipeline.agent6,
+        },
+      });
+    }
+
+    // Durable Cloudflare Workflow (Agent 0)
+    const runWorkflow = path.match(/^\/assessments\/([^/]+)\/workflow$/);
+    if (request.method === "POST" && runWorkflow) {
+      const assessmentId = runWorkflow[1]!;
+      const resume = await getExtractedResume(
+        env.DB,
+        auth.userId,
+        assessmentId,
+      );
+      if (!resume) {
+        return Response.json(
+          { ok: false, error: "Extracted resume not found" },
+          { status: 404 },
+        );
+      }
+      const instance = await env.ASSESSMENT_WORKFLOW.create({
+        params: { user_id: auth.userId, assessment_id: assessmentId },
+      });
+      return Response.json({
+        ok: true,
+        mode: "workflow",
+        instance_id: instance.id,
+      });
+    }
+
+    const workflowStatus = path.match(
+      /^\/assessments\/([^/]+)\/workflow\/([^/]+)$/,
+    );
+    if (request.method === "GET" && workflowStatus) {
+      const instanceId = workflowStatus[2]!;
+      const instance = await env.ASSESSMENT_WORKFLOW.get(instanceId);
+      const status = await instance.status();
+      return Response.json({ ok: true, instance_id: instanceId, status });
     }
 
     return Response.json({ ok: false, error: "not_found" }, { status: 404 });

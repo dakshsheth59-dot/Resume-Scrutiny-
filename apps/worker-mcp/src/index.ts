@@ -1,6 +1,6 @@
 /**
- * Cloudflare Worker — MCP (/mcp) + REST API (/api/*).
- * Phase 2: D1/R2, auth, Agent 1 extraction, initial MCP tools.
+ * Cloudflare Worker — MCP (/mcp) + REST API (/api/*) + Workflows.
+ * Phase 3: Agent 0 workflow + Agents 2/3/6 + conflict QA + scoring.
  */
 import { createMcpHandler } from "agents/mcp/server";
 import { AuthError, requireMcpBearer } from "./auth/middleware.js";
@@ -11,6 +11,7 @@ import { mcpState } from "./mcp/context.js";
 import { createResumeScrutinyMcpServer } from "./mcp/server.js";
 
 export type { Env };
+export { ResumeAssessmentWorkflow } from "./workflow/assessment-workflow.js";
 
 const mcpHandler = createMcpHandler(createResumeScrutinyMcpServer, {
   route: "/mcp",
@@ -28,7 +29,7 @@ export default {
       return Response.json({
         ok: true,
         service: "resume-scrutiny-mcp",
-        phase: 2,
+        phase: 3,
       });
     }
 
