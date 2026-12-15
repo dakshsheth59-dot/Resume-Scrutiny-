@@ -1,0 +1,57 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.turbo/
+.wrangler/
+.vite/
+*.tsbuildinfo
+
+# Environment & secrets
+.dev.vars
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Reports / generated artifacts
+*.xlsx
+!fixtures/**/*.xlsx
+generated/
+tmp/
+.tmp/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Logs & coverage
+logs/
+*.log
+coverage/
+.nyc_output/
+
+# Docker
+.docker/
+
+# Local Cloudflare / D1
+.mf/
+.dev.vars.local
