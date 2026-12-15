@@ -6,6 +6,14 @@
         "Authorization": "Bearer local-dev-mcp-key-phase2",
         "X-User-Id": "local-user-phase2"
       }
+    },
+    "resume-scrutiny-production": {
+      "url": "https://RESUME_SCRUTINY_WORKER.workers.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer REPLACE_WITH_MCP_API_KEY",
+        "X-User-Id": "REPLACE_WITH_STABLE_USER_ID"
+      },
+      "_comment": "After Cloudflare deploy (see docs/DEPLOYMENT.md), replace the placeholder URL/key, then verify tools under Cursor Settings → Tools & MCP. Disable this entry until production is live."
     }
   }
 }

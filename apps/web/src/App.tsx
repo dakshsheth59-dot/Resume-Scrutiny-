@@ -1,15 +1,24 @@
-/**
- * Phase 1 scaffold — full dashboard ships in Phase 7.
- */
+import { useState } from "react";
+import { AppShell } from "./components/AppShell.js";
+import { AssessmentDetailView } from "./components/AssessmentDetailView.js";
+import { HomeView } from "./components/HomeView.js";
+import { NewAssessmentView } from "./components/NewAssessmentView.js";
+import type { View } from "./lib/types.js";
+
 export function App() {
+  const [view, setView] = useState<View>({ name: "home" });
+
   return (
-    <main className="shell">
-      <p className="eyebrow">Resume Scrutiny</p>
-      <h1>Career Intelligence Platform</h1>
-      <p className="lede">
-        Phase 1 workspace scaffold. Upload, live agent progress, and report
-        downloads arrive in Phase 7.
-      </p>
-    </main>
+    <AppShell view={view} onNavigate={setView}>
+      {view.name === "home" ? <HomeView onNavigate={setView} /> : null}
+      {view.name === "new" ? <NewAssessmentView onNavigate={setView} /> : null}
+      {view.name === "assessment" ? (
+        <AssessmentDetailView
+          assessmentId={view.assessmentId}
+          initialTab={view.tab}
+          onNavigate={setView}
+        />
+      ) : null}
+    </AppShell>
   );
 }
