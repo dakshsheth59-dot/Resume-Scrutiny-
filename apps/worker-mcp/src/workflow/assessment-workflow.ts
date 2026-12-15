@@ -12,6 +12,8 @@ import { runAgent3Experience } from "../agents/agent3.js";
 import { runAgent4JobMarket } from "../agents/agent4.js";
 import { runAgent5SkillsGap } from "../agents/agent5.js";
 import { runAgent6Consistency } from "../agents/agent6.js";
+import { runAgent7Rewrite } from "../agents/agent7.js";
+import { runAgent8Report } from "../agents/agent8.js";
 import { detectAgentConflicts } from "../agents/conflicts.js";
 import { assertAgentOutputSafe } from "../agents/guarded.js";
 import { scoreFromCoreAgents } from "../agents/score-from-agents.js";
@@ -22,6 +24,7 @@ import {
   startAgentExecution,
 } from "../db/executions.js";
 import { getExtractedResume } from "../db/assessments.js";
+import { saveRewriteProposal } from "../db/rewrites.js";
 import { loadAssessmentTargets } from "../db/targets.js";
 import type { Env } from "../env.js";
 
@@ -41,16 +44,18 @@ export interface AssessmentWorkflowResult {
     agent4: unknown;
     agent5: unknown;
     agent6: unknown;
+    agent7: unknown;
+    agent8: unknown;
   };
 }
 
 /**
  * Agent 0 — durable multi-agent orchestrator (Cloudflare Workflow).
- * Phase 4 DAG:
+ * Phase 5 DAG:
  *  Stage 1: ensure Agent 1 extraction exists
  *  Stage 2: parallel Agents 2, 3, 4, 6
- *  Stage 3: conflict QA gate → Agent 5
- *  Stage 4: deterministic scoring
+ *  Stage 3: conflict QA gate → parallel Agents 5 & 7
+ *  Stage 4: deterministic scoring → Agent 8
  */
 export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
   Env,
@@ -247,41 +252,83 @@ export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
       return detected;
     });
 
-    const agent5 = await step.do(
-      "stage3-agent5-skills-gap",
-      { retries: { limit: 2, delay: "2 seconds", backoff: "linear" } },
-      async () => {
-        const executionId = await startAgentExecution(this.env.DB, {
-          user_id,
-          assessment_id,
-          agent_id: "agent_5_skills_gap",
-          stage: 3,
-        });
-        try {
-          const result = runAgent5SkillsGap({
-            resume,
-            targets,
-            agent4,
-          });
-          assertAgentOutputSafe(result);
-          await completeAgentExecution(this.env.DB, {
-            execution_id: executionId,
+    const [agent5, agent7] = await Promise.all([
+      step.do(
+        "stage3-agent5-skills-gap",
+        { retries: { limit: 2, delay: "2 seconds", backoff: "linear" } },
+        async () => {
+          const executionId = await startAgentExecution(this.env.DB, {
             user_id,
-            status: "completed",
-            output_json: result,
+            assessment_id,
+            agent_id: "agent_5_skills_gap",
+            stage: 3,
           });
-          return result;
-        } catch (err) {
-          await completeAgentExecution(this.env.DB, {
-            execution_id: executionId,
+          try {
+            const result = runAgent5SkillsGap({
+              resume,
+              targets,
+              agent4,
+            });
+            assertAgentOutputSafe(result);
+            await completeAgentExecution(this.env.DB, {
+              execution_id: executionId,
+              user_id,
+              status: "completed",
+              output_json: result,
+            });
+            return result;
+          } catch (err) {
+            await completeAgentExecution(this.env.DB, {
+              execution_id: executionId,
+              user_id,
+              status: "failed",
+              error_message: err instanceof Error ? err.message : String(err),
+            });
+            throw err;
+          }
+        },
+      ),
+      step.do(
+        "stage3-agent7-rewrite",
+        { retries: { limit: 2, delay: "2 seconds", backoff: "linear" } },
+        async () => {
+          const executionId = await startAgentExecution(this.env.DB, {
             user_id,
-            status: "failed",
-            error_message: err instanceof Error ? err.message : String(err),
+            assessment_id,
+            agent_id: "agent_7_rewriter",
+            stage: 3,
           });
-          throw err;
-        }
-      },
-    );
+          try {
+            const result = runAgent7Rewrite({
+              resume,
+              variant: "general_professional",
+              target: targets[0],
+            });
+            assertAgentOutputSafe(result);
+            await saveRewriteProposal(this.env.DB, {
+              user_id,
+              assessment_id,
+              result,
+            });
+            await completeAgentExecution(this.env.DB, {
+              execution_id: executionId,
+              user_id,
+              status: "completed",
+              output_json: result,
+            });
+            return result;
+          } catch (err) {
+            await completeAgentExecution(this.env.DB, {
+              execution_id: executionId,
+              user_id,
+              status: "failed",
+              error_message: err instanceof Error ? err.message : String(err),
+            });
+            throw err;
+          }
+        },
+      ),
+    ]);
 
     const scores = await step.do("stage4-deterministic-scoring", async () => {
       const skillFactIds = [
@@ -301,15 +348,57 @@ export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
         assessment_id,
         scores_json: result,
       });
-      await setAssessmentStatus(this.env.DB, user_id, assessment_id, "completed");
       return result;
+    });
+
+    const agent8 = await step.do("stage4-agent8-recruiter", async () => {
+      const executionId = await startAgentExecution(this.env.DB, {
+        user_id,
+        assessment_id,
+        agent_id: "agent_8_report",
+        stage: 4,
+      });
+      try {
+        const result = runAgent8Report({
+          resume,
+          scores,
+          agent2,
+          agent3,
+          agent4,
+          agent5,
+          agent6,
+          agent7,
+        });
+        assertAgentOutputSafe(result);
+        await completeAgentExecution(this.env.DB, {
+          execution_id: executionId,
+          user_id,
+          status: "completed",
+          output_json: result,
+        });
+        await setAssessmentStatus(
+          this.env.DB,
+          user_id,
+          assessment_id,
+          "completed",
+        );
+        return result;
+      } catch (err) {
+        await completeAgentExecution(this.env.DB, {
+          execution_id: executionId,
+          user_id,
+          status: "failed",
+          error_message: err instanceof Error ? err.message : String(err),
+        });
+        throw err;
+      }
     });
 
     return {
       assessment_id,
       conflicts,
       scores,
-      agents: { agent2, agent3, agent4, agent5, agent6 },
+      agents: { agent2, agent3, agent4, agent5, agent6, agent7, agent8 },
     };
   }
 }

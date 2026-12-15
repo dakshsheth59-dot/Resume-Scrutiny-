@@ -1,5 +1,6 @@
 import type {
   CanonicalResume,
+  RewriteVariant,
   TargetRoleContext,
 } from "@resume-scrutiny/shared-schemas";
 import type { JobApiConfig } from "../job-market/api-adapter.js";
@@ -8,19 +9,21 @@ import { runAgent3Experience } from "./agent3.js";
 import { runAgent4JobMarket } from "./agent4.js";
 import { runAgent5SkillsGap } from "./agent5.js";
 import { runAgent6Consistency } from "./agent6.js";
+import { runAgent7Rewrite } from "./agent7.js";
+import { runAgent8Report } from "./agent8.js";
 import { detectAgentConflicts } from "./conflicts.js";
 import { assertAgentOutputSafe } from "./guarded.js";
 import { scoreFromCoreAgents } from "./score-from-agents.js";
 
 /**
- * Core analysis pipeline through Agents 2–6 (Phase 4).
- * Stage 2 analyzers run first; Agent 5 consumes Agent 4 output after conflict QA.
+ * Full analysis pipeline through Agents 2–8 (Phase 5).
  */
 export async function runCoreAnalysisPipeline(
   resume: CanonicalResume,
   options?: {
     targets?: TargetRoleContext[];
     apiConfig?: JobApiConfig;
+    rewrite_variant?: RewriteVariant;
   },
 ) {
   const targets = options?.targets?.length
@@ -45,12 +48,24 @@ export async function runCoreAnalysisPipeline(
 
   const conflicts = detectAgentConflicts({ agent2, agent3, agent6 });
 
-  const agent5 = runAgent5SkillsGap({
-    resume,
-    targets,
-    agent4,
-  });
+  const [agent5, agent7] = await Promise.all([
+    Promise.resolve(
+      runAgent5SkillsGap({
+        resume,
+        targets,
+        agent4,
+      }),
+    ),
+    Promise.resolve(
+      runAgent7Rewrite({
+        resume,
+        variant: options?.rewrite_variant ?? "general_professional",
+        target: targets[0],
+      }),
+    ),
+  ]);
   assertAgentOutputSafe(agent5);
+  assertAgentOutputSafe(agent7);
 
   const scores = scoreFromCoreAgents({
     agent2,
@@ -64,5 +79,27 @@ export async function runCoreAnalysisPipeline(
     ],
   });
 
-  return { agent2, agent3, agent4, agent5, agent6, conflicts, scores };
+  const agent8 = runAgent8Report({
+    resume,
+    scores,
+    agent2,
+    agent3,
+    agent4,
+    agent5,
+    agent6,
+    agent7,
+  });
+  assertAgentOutputSafe(agent8);
+
+  return {
+    agent2,
+    agent3,
+    agent4,
+    agent5,
+    agent6,
+    agent7,
+    agent8,
+    conflicts,
+    scores,
+  };
 }

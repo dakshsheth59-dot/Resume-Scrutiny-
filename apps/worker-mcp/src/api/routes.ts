@@ -33,7 +33,7 @@ export async function handleApiRequest(
     const path = url.pathname.replace(/^\/api/, "") || "/";
 
     if (request.method === "GET" && path === "/health") {
-      return Response.json({ ok: true, user_id: auth.userId, phase: 4 });
+      return Response.json({ ok: true, user_id: auth.userId, phase: 5 });
     }
 
     if (request.method === "GET" && path === "/assessments") {
@@ -186,6 +186,19 @@ export async function handleApiRequest(
         output_json: pipeline.agent5,
       });
 
+      const exec7 = await startAgentExecution(env.DB, {
+        user_id: auth.userId,
+        assessment_id: assessmentId,
+        agent_id: "agent_7_rewriter",
+        stage: 3,
+      });
+      await completeAgentExecution(env.DB, {
+        execution_id: exec7,
+        user_id: auth.userId,
+        status: "completed",
+        output_json: pipeline.agent7,
+      });
+
       if (pipeline.conflicts.length > 0) {
         const exec0 = await startAgentExecution(env.DB, {
           user_id: auth.userId,
@@ -206,6 +219,20 @@ export async function handleApiRequest(
         assessment_id: assessmentId,
         scores_json: pipeline.scores,
       });
+
+      const exec8 = await startAgentExecution(env.DB, {
+        user_id: auth.userId,
+        assessment_id: assessmentId,
+        agent_id: "agent_8_report",
+        stage: 4,
+      });
+      await completeAgentExecution(env.DB, {
+        execution_id: exec8,
+        user_id: auth.userId,
+        status: "completed",
+        output_json: pipeline.agent8,
+      });
+
       await setAssessmentStatus(env.DB, auth.userId, assessmentId, "completed");
 
       return Response.json({
@@ -220,6 +247,8 @@ export async function handleApiRequest(
           agent4: pipeline.agent4,
           agent5: pipeline.agent5,
           agent6: pipeline.agent6,
+          agent7: pipeline.agent7,
+          agent8: pipeline.agent8,
         },
       });
     }

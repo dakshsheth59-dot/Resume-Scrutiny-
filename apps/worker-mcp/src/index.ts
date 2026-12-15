@@ -1,6 +1,6 @@
 /**
  * Cloudflare Worker — MCP (/mcp) + REST API (/api/*) + Workflows.
- * Phase 4: Agents 4/5 job-market + skills-gap wired into workflow Stages 2–3.
+ * Phase 5: Agents 7/8 rewrite + recruiter synthesis; rewrite_resume MCP tool.
  */
 import { createMcpHandler } from "agents/mcp/server";
 import { AuthError, requireMcpBearer } from "./auth/middleware.js";
@@ -29,7 +29,7 @@ export default {
       return Response.json({
         ok: true,
         service: "resume-scrutiny-mcp",
-        phase: 4,
+        phase: 5,
       });
     }
 

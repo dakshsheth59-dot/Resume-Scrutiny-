@@ -31,13 +31,14 @@ pnpm --filter @resume-scrutiny/worker-mcp dev      # http://127.0.0.1:8787
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase2
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase3
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase4
+pnpm --filter @resume-scrutiny/worker-mcp verify:phase5
 ```
 
 Local Cursor MCP config: `.cursor/mcp.json` (Bearer + `X-User-Id`).
 
 ## Phased delivery
 
-Work proceeds **one phase at a time**. Phase 1: schemas + scoring. Phase 2: D1/R2/auth/MCP + Agent 1. Phase 3: Workflows + Agents 0/2/3/6. Phase 4: Agents 4/5 job-market + skills gap. Later: Agents 7/8, reports, UI, production.
+Work proceeds **one phase at a time**. Phase 1–4 complete through skills gap. Phase 5: Agents 7/8 rewrite + recruiter synthesis. Later: reports, UI, production.
 
 ## Security notes
 
