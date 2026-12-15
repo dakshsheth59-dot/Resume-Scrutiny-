@@ -1,11 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["@cloudflare/workers-types"],
+    "types": ["@cloudflare/workers-types", "node"],
     "lib": ["ES2022"],
     "noEmit": true,
-    "rootDir": "src"
+    "paths": {
+      "@resume-scrutiny/shared-schemas": ["../../packages/shared-schemas/src/index.ts"]
+    }
   },
-  "include": ["src/**/*.ts"],
-  "references": [{ "path": "../../packages/shared-schemas" }]
+  "include": ["src/**/*.ts"]
 }

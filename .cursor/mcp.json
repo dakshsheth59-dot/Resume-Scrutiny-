@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "resume-scrutiny": {
+      "url": "http://127.0.0.1:8787/mcp",
+      "headers": {
+        "Authorization": "Bearer local-dev-mcp-key-phase2",
+        "X-User-Id": "local-user-phase2"
+      }
+    }
+  }
+}

@@ -21,7 +21,6 @@
       "bucket_name": "resume-scrutiny"
     }
   ],
-  // Workflow binding wired in Phase 3 once ResumeAssessmentWorkflow is implemented
   "observability": {
     "enabled": true
   }
