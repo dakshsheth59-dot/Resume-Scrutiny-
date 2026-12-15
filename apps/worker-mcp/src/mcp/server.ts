@@ -52,6 +52,14 @@ import {
   retrieveAssessmentInputSchema,
 } from "./tools/retrieve-assessment.js";
 import {
+  generateExcelHandler,
+  generateExcelInputSchema,
+} from "./tools/generate-excel.js";
+import {
+  generatePdfHandler,
+  generatePdfInputSchema,
+} from "./tools/generate-pdf.js";
+import {
   rewriteResumeHandler,
   rewriteResumeInputSchema,
 } from "./tools/rewrite-resume.js";
@@ -74,7 +82,7 @@ import {
 export function createResumeScrutinyMcpServer(): McpServer {
   const server = new McpServer({
     name: "resume-scrutiny-mcp",
-    version: "0.5.0",
+    version: "0.6.0",
   });
 
   server.registerTool(
@@ -215,6 +223,26 @@ export function createResumeScrutinyMcpServer(): McpServer {
       inputSchema: rewriteResumeInputSchema,
     },
     rewriteResumeHandler,
+  );
+
+  server.registerTool(
+    "generate_excel_assessment",
+    {
+      description:
+        "Generate the 12-sheet Excel workbook (5 charts) via report-service, store in R2, and log report_artifacts in D1.",
+      inputSchema: generateExcelInputSchema,
+    },
+    generateExcelHandler,
+  );
+
+  server.registerTool(
+    "generate_pdf_report",
+    {
+      description:
+        "Generate the 17-section corporate PDF via report-service, store in R2, and log report_artifacts in D1.",
+      inputSchema: generatePdfInputSchema,
+    },
+    generatePdfHandler,
   );
 
   server.registerTool(

@@ -27,6 +27,7 @@ import { getExtractedResume } from "../db/assessments.js";
 import { saveRewriteProposal } from "../db/rewrites.js";
 import { loadAssessmentTargets } from "../db/targets.js";
 import type { Env } from "../env.js";
+import { generateAndStoreReport } from "../reports/generate-and-store.js";
 
 export interface AssessmentWorkflowParams {
   user_id: string;
@@ -55,7 +56,7 @@ export interface AssessmentWorkflowResult {
  *  Stage 1: ensure Agent 1 extraction exists
  *  Stage 2: parallel Agents 2, 3, 4, 6
  *  Stage 3: conflict QA gate → parallel Agents 5 & 7
- *  Stage 4: deterministic scoring → Agent 8
+ *  Stage 4: deterministic scoring → Agent 8 → Excel/PDF (when report-service configured)
  */
 export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
   Env,
@@ -394,11 +395,43 @@ export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
       }
     });
 
+    let excelKey: string | undefined;
+    let pdfKey: string | undefined;
+    if (this.env.REPORT_SERVICE_URL && this.env.REPORT_SERVICE_TOKEN) {
+      const reports = await step.do("stage4-generate-reports", async () => {
+        const excel = await generateAndStoreReport(this.env, {
+          user_id,
+          assessment_id,
+          kind: "excel",
+        });
+        const pdf = await generateAndStoreReport(this.env, {
+          user_id,
+          assessment_id,
+          kind: "pdf",
+        });
+        return { excel_r2_key: excel.r2_key, pdf_r2_key: pdf.r2_key };
+      });
+      excelKey = reports.excel_r2_key;
+      pdfKey = reports.pdf_r2_key;
+    }
+
     return {
       assessment_id,
       conflicts,
       scores,
-      agents: { agent2, agent3, agent4, agent5, agent6, agent7, agent8 },
+      agents: {
+        agent2,
+        agent3,
+        agent4,
+        agent5,
+        agent6,
+        agent7,
+        agent8: {
+          ...(agent8 as object),
+          excel_r2_key: excelKey,
+          pdf_r2_key: pdfKey,
+        },
+      },
     };
   }
 }

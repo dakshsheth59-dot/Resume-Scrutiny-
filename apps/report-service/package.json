@@ -1,11 +1,13 @@
 {
   "name": "@resume-scrutiny/report-service",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.6.0",
   "description": "Python FastAPI Excel/PDF report microservice (Phase 6)",
   "scripts": {
-    "typecheck": "echo \"Python service — typecheck N/A in Phase 1\"",
-    "test": "echo \"Python tests land in Phase 6\"",
-    "lint": "echo \"lint deferred to Phase 6\""
+    "start": "uvicorn app.main:app --host 0.0.0.0 --port 8081",
+    "typecheck": "echo \"Python service — use pytest for verification\"",
+    "test": "pytest -q",
+    "verify": "python scripts/verify_local.py",
+    "lint": "echo \"Python lint optional — ruff not required in Phase 6\""
   }
 }

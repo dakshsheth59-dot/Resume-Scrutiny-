@@ -32,13 +32,14 @@ pnpm --filter @resume-scrutiny/worker-mcp verify:phase2
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase3
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase4
 pnpm --filter @resume-scrutiny/worker-mcp verify:phase5
+pnpm --filter @resume-scrutiny/worker-mcp verify:phase6
 ```
 
 Local Cursor MCP config: `.cursor/mcp.json` (Bearer + `X-User-Id`).
 
 ## Phased delivery
 
-Work proceeds **one phase at a time**. Phase 1–4 complete through skills gap. Phase 5: Agents 7/8 rewrite + recruiter synthesis. Later: reports, UI, production.
+Phases 1–5 complete (through rewrite + recruiter synthesis). Phase 6: Excel/PDF report-service. Later: dashboard UI, production, security suite.
 
 ## Security notes
 
