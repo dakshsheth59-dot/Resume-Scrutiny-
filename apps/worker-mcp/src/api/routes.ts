@@ -10,6 +10,7 @@ import {
   listAssessmentsForUser,
   retrievePreviousAssessment,
 } from "../db/assessments.js";
+import { listReportArtifacts } from "../db/artifacts.js";
 import {
   completeAgentExecution,
   saveAssessmentScores,
@@ -18,7 +19,9 @@ import {
 } from "../db/executions.js";
 import { loadAssessmentTargets } from "../db/targets.js";
 import type { Env } from "../env.js";
-import { deleteAssessmentObjects } from "../storage/r2.js";
+import { generateAndStoreReport } from "../reports/generate-and-store.js";
+import { assertUserScopedKey } from "../storage/keys.js";
+import { deleteAssessmentObjects, getUserObject } from "../storage/r2.js";
 
 /**
  * /api/* surface (Access JWT protected; local X-User-Id in development).
@@ -33,7 +36,7 @@ export async function handleApiRequest(
     const path = url.pathname.replace(/^\/api/, "") || "/";
 
     if (request.method === "GET" && path === "/health") {
-      return Response.json({ ok: true, user_id: auth.userId, phase: 5 });
+      return Response.json({ ok: true, user_id: auth.userId, phase: 6 });
     }
 
     if (request.method === "GET" && path === "/assessments") {
@@ -249,6 +252,71 @@ export async function handleApiRequest(
           agent6: pipeline.agent6,
           agent7: pipeline.agent7,
           agent8: pipeline.agent8,
+        },
+      });
+    }
+
+    const artifactsPath = path.match(/^\/assessments\/([^/]+)\/artifacts$/);
+    if (request.method === "GET" && artifactsPath) {
+      const assessmentId = artifactsPath[1]!;
+      const artifacts = await listReportArtifacts(
+        env.DB,
+        auth.userId,
+        assessmentId,
+      );
+      return Response.json({ ok: true, artifacts });
+    }
+
+    const generateReport = path.match(
+      /^\/assessments\/([^/]+)\/reports\/(excel|pdf)$/,
+    );
+    if (request.method === "POST" && generateReport) {
+      const assessmentId = generateReport[1]!;
+      const kind = generateReport[2] as "excel" | "pdf";
+      const stored = await generateAndStoreReport(env, {
+        user_id: auth.userId,
+        assessment_id: assessmentId,
+        kind,
+      });
+      return Response.json({ ok: true, ...stored });
+    }
+
+    const downloadReport = path.match(
+      /^\/assessments\/([^/]+)\/artifacts\/([^/]+)\/download$/,
+    );
+    if (request.method === "GET" && downloadReport) {
+      const assessmentId = downloadReport[1]!;
+      const artifactId = downloadReport[2]!;
+      const artifacts = await listReportArtifacts(
+        env.DB,
+        auth.userId,
+        assessmentId,
+      );
+      const artifact = artifacts.find((a) => a.artifact_id === artifactId);
+      if (!artifact) {
+        return Response.json(
+          { ok: false, error: "Artifact not found" },
+          { status: 404 },
+        );
+      }
+      assertUserScopedKey(auth.userId, artifact.r2_key);
+      const object = await getUserObject(
+        env.RESUME_BUCKET,
+        auth.userId,
+        artifact.r2_key,
+      );
+      if (!object) {
+        return Response.json(
+          { ok: false, error: "R2 object missing" },
+          { status: 404 },
+        );
+      }
+      const filename = artifact.r2_key.split("/").pop() ?? "report.bin";
+      return new Response(object.body, {
+        headers: {
+          "Content-Type": artifact.mime_type,
+          "Content-Disposition": `attachment; filename="${filename}"`,
+          "Cache-Control": "private, max-age=60",
         },
       });
     }

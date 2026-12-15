@@ -1,1 +1,1 @@
-"""Report service package (Excel + PDF). Full implementation in Phase 6."""
+"""Resume Scrutiny report-service — Phase 6 Excel + PDF generators."""

@@ -68,8 +68,8 @@ async function mcpCall(name, args, id = 1) {
 async function main() {
   console.log(`Phase 5 verification against ${BASE}`);
   const health = await (await fetch(`${BASE}/health`)).json();
-  if (health.phase !== 5) fail(`expected phase 5, got ${JSON.stringify(health)}`);
-  ok("GET /health phase=5");
+  if (health.phase < 5) fail(`expected phase >= 5, got ${JSON.stringify(health)}`);
+  ok(`GET /health phase=${health.phase}`);
 
   const bytes = fs.readFileSync(path.join(ROOT, "fixtures", "sample-resume.pdf"));
   const uploaded = await mcpCall("upload_resume", {
