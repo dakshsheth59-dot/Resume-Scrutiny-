@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-12-15T12:30:05.108Z",
+  "fixtures": [
+    {
+      "id": "a",
+      "file": "a-clean-single-column.pdf",
+      "mime": "application/pdf",
+      "persona": "clean_single_column"
+    },
+    {
+      "id": "b",
+      "file": "b-ats-hostile-two-column.pdf",
+      "mime": "application/pdf",
+      "persona": "ats_hostile_two_column"
+    },
+    {
+      "id": "c",
+      "file": "c-docx-headers-footers.docx",
+      "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "persona": "docx_headers_footers"
+    },
+    {
+      "id": "d",
+      "file": "d-entry-level-graduate.pdf",
+      "mime": "application/pdf",
+      "persona": "entry_level_graduate"
+    },
+    {
+      "id": "e",
+      "file": "e-mid-career-specialist.pdf",
+      "mime": "application/pdf",
+      "persona": "mid_career_specialist"
+    },
+    {
+      "id": "f",
+      "file": "f-executive-career-changer.pdf",
+      "mime": "application/pdf",
+      "persona": "executive_career_changer"
+    }
+  ]
+}

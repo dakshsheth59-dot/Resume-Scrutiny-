@@ -37,7 +37,7 @@ export async function handleApiRequest(
     const path = url.pathname.replace(/^\/api/, "") || "/";
 
     if (request.method === "GET" && path === "/health") {
-      return Response.json({ ok: true, user_id: auth.userId, phase: 7 });
+      return Response.json({ ok: true, user_id: auth.userId, phase: 8 });
     }
 
     const dashboard = await handleDashboardRoutes(request, env, auth, path);
