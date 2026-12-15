@@ -15,4 +15,7 @@ export interface Env {
   REPORT_SERVICE_URL?: string;
   CF_ACCESS_AUD?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
+  ADZUNA_APP_ID?: string;
+  ADZUNA_APP_KEY?: string;
+  SERPAPI_API_KEY?: string;
 }

@@ -77,8 +77,10 @@ async function main() {
   console.log(`Phase 3 verification against ${BASE}`);
 
   const health = await (await fetch(`${BASE}/health`)).json();
-  if (health.phase !== 3) fail(`expected phase 3, got ${JSON.stringify(health)}`);
-  ok("GET /health phase=3");
+  if (typeof health.phase !== "number" || health.phase < 3) {
+    fail(`expected phase >= 3, got ${JSON.stringify(health)}`);
+  }
+  ok(`GET /health phase=${health.phase}`);
 
   const bytes = fs.readFileSync(path.join(ROOT, "fixtures", "sample-resume.pdf"));
   const uploaded = await mcpCall("upload_resume", {

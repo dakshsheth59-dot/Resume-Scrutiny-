@@ -14,7 +14,7 @@ LLM_NO_TRAINING=true
 REPORT_SERVICE_TOKEN=change-me-report-service-token
 REPORT_SERVICE_URL=http://127.0.0.1:8081
 
-# Optional compliant job-market APIs (ToS-compliant adapters only)
+# Optional compliant job-market APIs (ToS-compliant adapters only; taxonomy fallback always available)
 ADZUNA_APP_ID=
 ADZUNA_APP_KEY=
 SERPAPI_API_KEY=

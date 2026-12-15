@@ -49,9 +49,11 @@ function sampleResume() {
 }
 
 describe("Phase 3 core agents", () => {
-  it("runs Agents 2/3/6 with safe outputs and deterministic scores", () => {
+  it("runs Agents 2/3/6 with safe outputs and deterministic scores", async () => {
     const resume = sampleResume();
-    const pipeline = runCoreAnalysisPipeline(resume);
+    const pipeline = await runCoreAnalysisPipeline(resume, {
+      targets: [{ target_job_title: "Software Engineer" }],
+    });
 
     expect(pipeline.agent2.agent_id).toBe("agent_2_ats_structure");
     expect(pipeline.agent2.ats_compatibility.disclaimer).toContain(
@@ -78,9 +80,6 @@ describe("Phase 3 core agents", () => {
     const scan = scanTextForGuardrailViolations(JSON.stringify(pipeline));
     expect(scan.ok).toBe(true);
 
-    expect(pipeline.scores.insufficient_categories).toContain(
-      "target_role_alignment",
-    );
     expect(pipeline.scores.overall).not.toBe(INSUFFICIENT_EVIDENCE);
     expect(pipeline.scores.disclaimer).toMatch(/diagnostic indicators/i);
   });
