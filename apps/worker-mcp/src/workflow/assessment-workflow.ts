@@ -3,9 +3,14 @@ import {
   type WorkflowEvent,
   type WorkflowStep,
 } from "cloudflare:workers";
-import type { CanonicalResume } from "@resume-scrutiny/shared-schemas";
+import type {
+  CanonicalResume,
+  TargetRoleContext,
+} from "@resume-scrutiny/shared-schemas";
 import { runAgent2AtsStructure } from "../agents/agent2.js";
 import { runAgent3Experience } from "../agents/agent3.js";
+import { runAgent4JobMarket } from "../agents/agent4.js";
+import { runAgent5SkillsGap } from "../agents/agent5.js";
 import { runAgent6Consistency } from "../agents/agent6.js";
 import { detectAgentConflicts } from "../agents/conflicts.js";
 import { assertAgentOutputSafe } from "../agents/guarded.js";
@@ -17,11 +22,13 @@ import {
   startAgentExecution,
 } from "../db/executions.js";
 import { getExtractedResume } from "../db/assessments.js";
+import { loadAssessmentTargets } from "../db/targets.js";
 import type { Env } from "../env.js";
 
 export interface AssessmentWorkflowParams {
   user_id: string;
   assessment_id: string;
+  targets?: TargetRoleContext[];
 }
 
 export interface AssessmentWorkflowResult {
@@ -31,17 +38,19 @@ export interface AssessmentWorkflowResult {
   agents: {
     agent2: unknown;
     agent3: unknown;
+    agent4: unknown;
+    agent5: unknown;
     agent6: unknown;
   };
 }
 
 /**
  * Agent 0 — durable multi-agent orchestrator (Cloudflare Workflow).
- * Phase 3 DAG:
+ * Phase 4 DAG:
  *  Stage 1: ensure Agent 1 extraction exists
- *  Stage 2: parallel Agents 2, 3, 6
- *  Stage 3: conflict QA gate
- *  Stage 4: deterministic scoring (Agents 5/7/8 arrive in later phases)
+ *  Stage 2: parallel Agents 2, 3, 4, 6
+ *  Stage 3: conflict QA gate → Agent 5
+ *  Stage 4: deterministic scoring
  */
 export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
   Env,
@@ -72,7 +81,22 @@ export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
       return extracted satisfies CanonicalResume;
     });
 
-    const [agent2, agent3, agent6] = await Promise.all([
+    const targets = await step.do("stage1-load-targets", async () => {
+      return loadAssessmentTargets(
+        this.env.DB,
+        user_id,
+        assessment_id,
+        event.payload.targets,
+      );
+    });
+
+    const apiConfig = {
+      adzunaAppId: this.env.ADZUNA_APP_ID,
+      adzunaAppKey: this.env.ADZUNA_APP_KEY,
+      country: targets[0]?.country,
+    };
+
+    const [agent2, agent3, agent4, agent6] = await Promise.all([
       step.do(
         "stage2-agent2-ats",
         { retries: { limit: 2, delay: "2 seconds", backoff: "linear" } },
@@ -116,6 +140,41 @@ export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
           });
           try {
             const result = runAgent3Experience(resume);
+            assertAgentOutputSafe(result);
+            await completeAgentExecution(this.env.DB, {
+              execution_id: executionId,
+              user_id,
+              status: "completed",
+              output_json: result,
+            });
+            return result;
+          } catch (err) {
+            await completeAgentExecution(this.env.DB, {
+              execution_id: executionId,
+              user_id,
+              status: "failed",
+              error_message: err instanceof Error ? err.message : String(err),
+            });
+            throw err;
+          }
+        },
+      ),
+      step.do(
+        "stage2-agent4-job-market",
+        { retries: { limit: 2, delay: "2 seconds", backoff: "linear" } },
+        async () => {
+          const executionId = await startAgentExecution(this.env.DB, {
+            user_id,
+            assessment_id,
+            agent_id: "agent_4_job_market",
+            stage: 2,
+          });
+          try {
+            const result = await runAgent4JobMarket({
+              resume,
+              targets,
+              apiConfig,
+            });
             assertAgentOutputSafe(result);
             await completeAgentExecution(this.env.DB, {
               execution_id: executionId,
@@ -188,6 +247,42 @@ export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
       return detected;
     });
 
+    const agent5 = await step.do(
+      "stage3-agent5-skills-gap",
+      { retries: { limit: 2, delay: "2 seconds", backoff: "linear" } },
+      async () => {
+        const executionId = await startAgentExecution(this.env.DB, {
+          user_id,
+          assessment_id,
+          agent_id: "agent_5_skills_gap",
+          stage: 3,
+        });
+        try {
+          const result = runAgent5SkillsGap({
+            resume,
+            targets,
+            agent4,
+          });
+          assertAgentOutputSafe(result);
+          await completeAgentExecution(this.env.DB, {
+            execution_id: executionId,
+            user_id,
+            status: "completed",
+            output_json: result,
+          });
+          return result;
+        } catch (err) {
+          await completeAgentExecution(this.env.DB, {
+            execution_id: executionId,
+            user_id,
+            status: "failed",
+            error_message: err instanceof Error ? err.message : String(err),
+          });
+          throw err;
+        }
+      },
+    );
+
     const scores = await step.do("stage4-deterministic-scoring", async () => {
       const skillFactIds = [
         ...resume.technical_skills.map((s) => s.fact_id),
@@ -196,6 +291,8 @@ export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
       const result = scoreFromCoreAgents({
         agent2,
         agent3,
+        agent4,
+        agent5,
         agent6,
         skillFactIds,
       });
@@ -212,7 +309,7 @@ export class ResumeAssessmentWorkflow extends WorkflowEntrypoint<
       assessment_id,
       conflicts,
       scores,
-      agents: { agent2, agent3, agent6 },
+      agents: { agent2, agent3, agent4, agent5, agent6 },
     };
   }
 }

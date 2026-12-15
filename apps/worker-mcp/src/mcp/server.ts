@@ -16,13 +16,37 @@ import {
   auditConsistencyInputSchema,
 } from "./tools/audit-consistency.js";
 import {
+  compareJobDescriptionHandler,
+  compareJobDescriptionInputSchema,
+} from "./tools/compare-job-description.js";
+import {
   deleteAssessmentHandler,
   deleteAssessmentInputSchema,
 } from "./tools/delete-assessment.js";
 import {
+  evaluateRoleSuitabilityHandler,
+  evaluateRoleSuitabilityInputSchema,
+} from "./tools/evaluate-role-suitability.js";
+import {
   extractResumeHandler,
   extractResumeInputSchema,
 } from "./tools/extract-resume.js";
+import {
+  generateCareerRoadmapHandler,
+  generateCareerRoadmapInputSchema,
+} from "./tools/generate-career-roadmap.js";
+import {
+  identifySkillsGapsHandler,
+  identifySkillsGapsInputSchema,
+} from "./tools/identify-skills-gaps.js";
+import {
+  recommendCertificationsHandler,
+  recommendCertificationsInputSchema,
+} from "./tools/recommend-certifications.js";
+import {
+  researchJobMarketHandler,
+  researchJobMarketInputSchema,
+} from "./tools/research-job-market.js";
 import {
   retrieveAssessmentHandler,
   retrieveAssessmentInputSchema,
@@ -46,7 +70,7 @@ import {
 export function createResumeScrutinyMcpServer(): McpServer {
   const server = new McpServer({
     name: "resume-scrutiny-mcp",
-    version: "0.3.0",
+    version: "0.4.0",
   });
 
   server.registerTool(
@@ -107,6 +131,66 @@ export function createResumeScrutinyMcpServer(): McpServer {
       inputSchema: analyseAchievementsInputSchema,
     },
     analyseAchievementsHandler,
+  );
+
+  server.registerTool(
+    "research_job_market",
+    {
+      description:
+        "Compliant job-market research using uploaded JD signals, optional Adzuna API, and bundled O*NET/ESCO taxonomy fallback.",
+      inputSchema: researchJobMarketInputSchema,
+    },
+    researchJobMarketHandler,
+  );
+
+  server.registerTool(
+    "compare_job_description",
+    {
+      description:
+        "Compare an uploaded/pasted job description against the candidate resume (Agent 4).",
+      inputSchema: compareJobDescriptionInputSchema,
+    },
+    compareJobDescriptionHandler,
+  );
+
+  server.registerTool(
+    "evaluate_role_suitability",
+    {
+      description:
+        "Produce separate suitability assessments for one or more target roles (Agent 4).",
+      inputSchema: evaluateRoleSuitabilityInputSchema,
+    },
+    evaluateRoleSuitabilityHandler,
+  );
+
+  server.registerTool(
+    "identify_skills_gaps",
+    {
+      description:
+        "Build a 5-tier skills evidence matrix for the target role (Agent 5).",
+      inputSchema: identifySkillsGapsInputSchema,
+    },
+    identifySkillsGapsHandler,
+  );
+
+  server.registerTool(
+    "recommend_certifications",
+    {
+      description:
+        "Recommend role-justified certifications with priority and gap linkage (Agent 5).",
+      inputSchema: recommendCertificationsInputSchema,
+    },
+    recommendCertificationsHandler,
+  );
+
+  server.registerTool(
+    "generate_career_roadmap",
+    {
+      description:
+        "Generate 30/60/90-day and 6-month career development roadmap (Agent 5).",
+      inputSchema: generateCareerRoadmapInputSchema,
+    },
+    generateCareerRoadmapHandler,
   );
 
   server.registerTool(

@@ -2,6 +2,7 @@ import {
   AuthError,
   requireAccessOrLocal,
 } from "../auth/middleware.js";
+import type { TargetRoleContext } from "@resume-scrutiny/shared-schemas";
 import { runCoreAnalysisPipeline } from "../agents/pipeline.js";
 import {
   deleteAssessmentRecords,
@@ -15,6 +16,7 @@ import {
   setAssessmentStatus,
   startAgentExecution,
 } from "../db/executions.js";
+import { loadAssessmentTargets } from "../db/targets.js";
 import type { Env } from "../env.js";
 import { deleteAssessmentObjects } from "../storage/r2.js";
 
@@ -31,7 +33,7 @@ export async function handleApiRequest(
     const path = url.pathname.replace(/^\/api/, "") || "/";
 
     if (request.method === "GET" && path === "/health") {
-      return Response.json({ ok: true, user_id: auth.userId, phase: 3 });
+      return Response.json({ ok: true, user_id: auth.userId, phase: 4 });
     }
 
     if (request.method === "GET" && path === "/assessments") {
@@ -74,7 +76,7 @@ export async function handleApiRequest(
       });
     }
 
-    // Synchronous core pipeline (Agents 2/3/6 + conflicts + scores)
+    // Synchronous core pipeline (Agents 2/3/4/6 parallel → 5 → scores)
     const runCore = path.match(/^\/assessments\/([^/]+)\/run-core$/);
     if (request.method === "POST" && runCore) {
       const assessmentId = runCore[1]!;
@@ -90,10 +92,26 @@ export async function handleApiRequest(
         );
       }
 
+      let bodyTargets: TargetRoleContext[] | undefined;
+      try {
+        if (request.headers.get("content-type")?.includes("application/json")) {
+          const body = (await request.json()) as { targets?: TargetRoleContext[] };
+          bodyTargets = body.targets;
+        }
+      } catch {
+        bodyTargets = undefined;
+      }
+
+      const targets = await loadAssessmentTargets(
+        env.DB,
+        auth.userId,
+        assessmentId,
+        bodyTargets,
+      );
+
       await setAssessmentStatus(env.DB, auth.userId, assessmentId, "running");
       const started = Date.now();
 
-      // Parallel agent execution (Promise.all mirrors Workflow Stage 2)
       const exec2 = await startAgentExecution(env.DB, {
         user_id: auth.userId,
         assessment_id: assessmentId,
@@ -106,6 +124,12 @@ export async function handleApiRequest(
         agent_id: "agent_3_experience",
         stage: 2,
       });
+      const exec4 = await startAgentExecution(env.DB, {
+        user_id: auth.userId,
+        assessment_id: assessmentId,
+        agent_id: "agent_4_job_market",
+        stage: 2,
+      });
       const exec6 = await startAgentExecution(env.DB, {
         user_id: auth.userId,
         assessment_id: assessmentId,
@@ -113,7 +137,14 @@ export async function handleApiRequest(
         stage: 2,
       });
 
-      const pipeline = runCoreAnalysisPipeline(resume);
+      const pipeline = await runCoreAnalysisPipeline(resume, {
+        targets,
+        apiConfig: {
+          adzunaAppId: env.ADZUNA_APP_ID,
+          adzunaAppKey: env.ADZUNA_APP_KEY,
+          country: targets[0]?.country,
+        },
+      });
 
       await Promise.all([
         completeAgentExecution(env.DB, {
@@ -129,12 +160,31 @@ export async function handleApiRequest(
           output_json: pipeline.agent3,
         }),
         completeAgentExecution(env.DB, {
+          execution_id: exec4,
+          user_id: auth.userId,
+          status: "completed",
+          output_json: pipeline.agent4,
+        }),
+        completeAgentExecution(env.DB, {
           execution_id: exec6,
           user_id: auth.userId,
           status: "completed",
           output_json: pipeline.agent6,
         }),
       ]);
+
+      const exec5 = await startAgentExecution(env.DB, {
+        user_id: auth.userId,
+        assessment_id: assessmentId,
+        agent_id: "agent_5_skills_gap",
+        stage: 3,
+      });
+      await completeAgentExecution(env.DB, {
+        execution_id: exec5,
+        user_id: auth.userId,
+        status: "completed",
+        output_json: pipeline.agent5,
+      });
 
       if (pipeline.conflicts.length > 0) {
         const exec0 = await startAgentExecution(env.DB, {
@@ -167,6 +217,8 @@ export async function handleApiRequest(
         agents: {
           agent2: pipeline.agent2,
           agent3: pipeline.agent3,
+          agent4: pipeline.agent4,
+          agent5: pipeline.agent5,
           agent6: pipeline.agent6,
         },
       });
