@@ -1,53 +1,130 @@
-:root {
-  --bg: #0f1c24;
-  --bg-accent: #173042;
-  --ink: #e8f0f4;
-  --muted: #9bb0bd;
-  --accent: #3d9b8f;
+@import "tailwindcss";
+
+@theme {
+  --color-rs-bg: #0f1c24;
+  --color-rs-bg-accent: #173042;
+  --color-rs-surface: #1a2d3a;
+  --color-rs-surface-2: #213849;
+  --color-rs-ink: #e8f0f4;
+  --color-rs-muted: #9bb0bd;
+  --color-rs-accent: #3d9b8f;
+  --color-rs-accent-soft: rgba(61, 155, 143, 0.16);
+  --color-rs-warn: #d4a017;
+  --color-rs-danger: #c45c5c;
+  --color-rs-ok: #4caf8a;
+  --color-rs-line: rgba(232, 240, 244, 0.12);
   --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", serif;
   --font-body: "Source Sans 3", "Segoe UI", sans-serif;
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    color: var(--color-rs-ink);
+    background:
+      radial-gradient(ellipse at 8% 12%, rgba(61, 155, 143, 0.2), transparent 40%),
+      radial-gradient(ellipse at 92% 8%, rgba(23, 48, 66, 0.9), transparent 35%),
+      linear-gradient(165deg, var(--color-rs-bg), var(--color-rs-bg-accent) 52%, #0b141a);
+    background-attachment: fixed;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  ::selection {
+    background: rgba(61, 155, 143, 0.35);
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: var(--font-body);
-  color: var(--ink);
-  background:
-    radial-gradient(circle at 12% 18%, rgba(61, 155, 143, 0.22), transparent 42%),
-    linear-gradient(160deg, var(--bg), var(--bg-accent) 55%, #0b141a);
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .panel {
+    background: linear-gradient(
+      160deg,
+      rgba(26, 45, 58, 0.92),
+      rgba(33, 56, 73, 0.78)
+    );
+    border: 1px solid var(--color-rs-line);
+    border-radius: 1rem;
+    backdrop-filter: blur(8px);
+  }
+
+  .fade-in {
+    animation: fade-up 0.45s ease both;
+  }
+
+  .fade-in-delay {
+    animation: fade-up 0.55s ease 0.08s both;
+  }
+
+  .pulse-soft {
+    animation: pulse-soft 1.8s ease-in-out infinite;
+  }
+
+  .progress-shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(61, 155, 143, 0.35),
+      transparent
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
 }
 
-.shell {
-  max-width: 42rem;
-  margin: 0 auto;
-  padding: 18vh 1.5rem 4rem;
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.eyebrow {
-  margin: 0 0 0.75rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  color: var(--accent);
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
-h1 {
-  margin: 0 0 1rem;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(2.2rem, 5vw, 3.4rem);
-  line-height: 1.1;
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
-.lede {
-  margin: 0;
-  color: var(--muted);
-  font-size: 1.05rem;
-  line-height: 1.55;
-  max-width: 34rem;
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .fade-in-delay,
+  .pulse-soft,
+  .progress-shimmer {
+    animation: none !important;
+  }
 }

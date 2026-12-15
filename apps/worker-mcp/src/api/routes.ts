@@ -22,6 +22,7 @@ import type { Env } from "../env.js";
 import { generateAndStoreReport } from "../reports/generate-and-store.js";
 import { assertUserScopedKey } from "../storage/keys.js";
 import { deleteAssessmentObjects, getUserObject } from "../storage/r2.js";
+import { handleDashboardRoutes } from "./dashboard.js";
 
 /**
  * /api/* surface (Access JWT protected; local X-User-Id in development).
@@ -36,8 +37,11 @@ export async function handleApiRequest(
     const path = url.pathname.replace(/^\/api/, "") || "/";
 
     if (request.method === "GET" && path === "/health") {
-      return Response.json({ ok: true, user_id: auth.userId, phase: 6 });
+      return Response.json({ ok: true, user_id: auth.userId, phase: 7 });
     }
+
+    const dashboard = await handleDashboardRoutes(request, env, auth, path);
+    if (dashboard) return dashboard;
 
     if (request.method === "GET" && path === "/assessments") {
       const assessments = await listAssessmentsForUser(env.DB, auth.userId);
