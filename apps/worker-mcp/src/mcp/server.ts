@@ -52,6 +52,10 @@ import {
   retrieveAssessmentInputSchema,
 } from "./tools/retrieve-assessment.js";
 import {
+  rewriteResumeHandler,
+  rewriteResumeInputSchema,
+} from "./tools/rewrite-resume.js";
+import {
   runAtsAuditHandler,
   runAtsAuditInputSchema,
 } from "./tools/run-ats-audit.js";
@@ -70,7 +74,7 @@ import {
 export function createResumeScrutinyMcpServer(): McpServer {
   const server = new McpServer({
     name: "resume-scrutiny-mcp",
-    version: "0.4.0",
+    version: "0.5.0",
   });
 
   server.registerTool(
@@ -201,6 +205,16 @@ export function createResumeScrutinyMcpServer(): McpServer {
       inputSchema: auditConsistencyInputSchema,
     },
     auditConsistencyHandler,
+  );
+
+  server.registerTool(
+    "rewrite_resume",
+    {
+      description:
+        "Agent 7 fact-bound resume rewriter (5 variants). Rejects fabricated metrics; supports approve/reject diff updates in D1.",
+      inputSchema: rewriteResumeInputSchema,
+    },
+    rewriteResumeHandler,
   );
 
   server.registerTool(
