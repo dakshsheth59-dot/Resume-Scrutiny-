@@ -1,0 +1,23 @@
+{
+  "name": "resume-scrutiny",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Multi-agent AI Resume Scrutiny, Talent Assessment & Career Intelligence Platform",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter=./packages/* run build && pnpm -r --filter=./apps/* run build",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "lint": "pnpm -r run lint",
+    "dev:worker": "pnpm --filter @resume-scrutiny/worker-mcp dev",
+    "dev:web": "pnpm --filter @resume-scrutiny/web dev",
+    "dev:reports": "pnpm --filter @resume-scrutiny/report-service --if-present start"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

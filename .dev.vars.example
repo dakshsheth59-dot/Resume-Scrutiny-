@@ -1,0 +1,24 @@
+# Copy to apps/worker-mcp/.dev.vars for local wrangler dev (never commit .dev.vars)
+
+# MCP bearer auth for /mcp
+MCP_API_KEY=change-me-local-mcp-key
+
+# LLM provider (openai | anthropic | workers_ai)
+LLM_PROVIDER=openai
+LLM_API_KEY=
+# Zero data retention / no-training flags where supported by the provider
+LLM_ZERO_DATA_RETENTION=true
+LLM_NO_TRAINING=true
+
+# Internal token for apps/report-service
+REPORT_SERVICE_TOKEN=change-me-report-service-token
+REPORT_SERVICE_URL=http://127.0.0.1:8081
+
+# Optional compliant job-market APIs (ToS-compliant adapters only)
+ADZUNA_APP_ID=
+ADZUNA_APP_KEY=
+SERPAPI_API_KEY=
+
+# Cloudflare Access JWT audience (production). Leave empty in local wrangler dev.
+CF_ACCESS_AUD=
+CF_ACCESS_TEAM_DOMAIN=

@@ -1,0 +1,22 @@
+{
+  "name": "@resume-scrutiny/worker-mcp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "lint": "echo \"lint deferred to later phases\""
+  },
+  "dependencies": {
+    "@resume-scrutiny/shared-schemas": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250620.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.173.1"
+  }
+}
