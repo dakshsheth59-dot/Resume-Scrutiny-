@@ -11,8 +11,10 @@
 
     "lint": "echo \"lint deferred to later phases\"",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "verify:phase2": "node ./scripts/verify-phase2.mjs"
+    "verify:phase2": "node ./scripts/verify-phase2.mjs",
+    "verify:phase3": "node ./scripts/verify-phase3.mjs"
   },
+
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
     "@resume-scrutiny/shared-schemas": "workspace:*",

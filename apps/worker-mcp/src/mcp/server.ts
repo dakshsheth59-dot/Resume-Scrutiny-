@@ -1,5 +1,21 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import {
+  analyseAchievementsHandler,
+  analyseAchievementsInputSchema,
+} from "./tools/analyse-achievements.js";
+import {
+  analyseExperienceHandler,
+  analyseExperienceInputSchema,
+} from "./tools/analyse-experience.js";
+import {
+  analyseStructureHandler,
+  analyseStructureInputSchema,
+} from "./tools/analyse-structure.js";
+import {
+  auditConsistencyHandler,
+  auditConsistencyInputSchema,
+} from "./tools/audit-consistency.js";
+import {
   deleteAssessmentHandler,
   deleteAssessmentInputSchema,
 } from "./tools/delete-assessment.js";
@@ -11,6 +27,10 @@ import {
   retrieveAssessmentHandler,
   retrieveAssessmentInputSchema,
 } from "./tools/retrieve-assessment.js";
+import {
+  runAtsAuditHandler,
+  runAtsAuditInputSchema,
+} from "./tools/run-ats-audit.js";
 import {
   saveAssessmentHandler,
   saveAssessmentInputSchema,
@@ -26,7 +46,7 @@ import {
 export function createResumeScrutinyMcpServer(): McpServer {
   const server = new McpServer({
     name: "resume-scrutiny-mcp",
-    version: "0.2.0",
+    version: "0.3.0",
   });
 
   server.registerTool(
@@ -47,6 +67,56 @@ export function createResumeScrutinyMcpServer(): McpServer {
       inputSchema: extractResumeInputSchema,
     },
     extractResumeHandler,
+  );
+
+  server.registerTool(
+    "analyse_resume_structure",
+    {
+      description:
+        "Agent 2 structural analysis: section coverage, headings, formatting, readability.",
+      inputSchema: analyseStructureInputSchema,
+    },
+    analyseStructureHandler,
+  );
+
+  server.registerTool(
+    "run_ats_audit",
+    {
+      description:
+        "Agent 2 ATS compatibility audit using transparent structural/parsing criteria (not proprietary ATS vendor scores).",
+      inputSchema: runAtsAuditInputSchema,
+    },
+    runAtsAuditHandler,
+  );
+
+  server.registerTool(
+    "analyse_professional_experience",
+    {
+      description:
+        "Agent 3 professional experience analysis with bullet classifications and clarification questions.",
+      inputSchema: analyseExperienceInputSchema,
+    },
+    analyseExperienceHandler,
+  );
+
+  server.registerTool(
+    "analyse_achievements",
+    {
+      description:
+        "Agent 3 achievement-focused view of employment bullets with metric clarification prompts.",
+      inputSchema: analyseAchievementsInputSchema,
+    },
+    analyseAchievementsHandler,
+  );
+
+  server.registerTool(
+    "audit_resume_consistency",
+    {
+      description:
+        "Agent 6 consistency/credibility audit using only the five approved classification labels.",
+      inputSchema: auditConsistencyInputSchema,
+    },
+    auditConsistencyHandler,
   );
 
   server.registerTool(
